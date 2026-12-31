@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Cetak Kartu Presensi</title>
+<style>
+  body { font-family: sans-serif; }
+  #daftar { display: flex; flex-wrap: wrap; gap: 4mm; }
+  .kartu { width: 86mm; height: 54mm; box-sizing: border-box; border: 1px solid #000; border-radius: 3mm; padding: 4mm; display: flex; gap: 4mm; align-items: center; break-inside: avoid; overflow: hidden; }
+  .kartu div.info { font-size: 10pt; }
+  .kartu b { font-size: 12pt; }
+  @media print { .alat { display: none; } }
+</style>
+</head>
+<body>
+  <div class="alat">
+    <input id="pin" type="password" placeholder="PIN">
+    <button id="muat">Muat kartu</button>
+    <button onclick="window.print()">Cetak</button>
+  </div>
+  <div id="daftar"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const API = 'TEMPEL_URL_EXEC';
+document.getElementById('muat').onclick = async () => {
+  const res = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ aksi: 'peserta', pin: document.getElementById('pin').value })
+  });
+  const hasil = await res.json();
+  if (!hasil.ok) return alert(hasil.pesan);
+  const daftar = document.getElementById('daftar');
+  daftar.textContent = '';
+  hasil.data.forEach(p => {
+    const kartu = document.createElement('div');
+    kartu.className = 'kartu';
+    const qr = document.createElement('div');
+    const info = document.createElement('div');
+    info.className = 'info';
+    [['b', 'KARTU PRESENSI'], ['div', p.nama], ['div', p.alamat],
+     ['div', 'Kelompok: ' + p.kelompok], ['div', p.id]].forEach(([tag, teks]) => {
+      const el = document.createElement(tag);
+      el.textContent = teks;
+      info.appendChild(el);
+    });
+    new QRCode(qr, { text: p.id, width: 110, height: 110 });
+    kartu.append(qr, info);
+    daftar.appendChild(kartu);
+  });
+};
+</script>
+</body>
+</html>

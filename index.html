@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Presensi Kajian</title>
+<style>
+  body { font-family: sans-serif; max-width: 420px; margin: auto; padding: 16px; text-align: center; }
+  input, button { width: 100%; box-sizing: border-box; padding: 12px; margin: 6px 0; font-size: 16px; }
+  #hasil { padding: 16px; border-radius: 8px; font-size: 20px; margin-top: 12px; }
+  .ok { background: #d4f4dd; color: #14532d; }
+  .gagal { background: #fde2e2; color: #7f1d1d; }
+</style>
+</head>
+<body>
+  <h2>Presensi Kajian</h2>
+  <input id="pin" type="password" placeholder="PIN petugas">
+  <button id="mulai">Nyalakan kamera</button>
+  <div id="kamera"></div>
+  <input id="manual" placeholder="Atau ketik ID lalu Enter">
+  <div id="hasil"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script>
+const API = 'TEMPEL_URL_EXEC';
+const $ = id => document.getElementById(id);
+let sibuk = false, terakhir = '', waktu = 0;
+
+function tampil(teks, ok) {
+  $('hasil').textContent = teks;
+  $('hasil').className = ok ? 'ok' : 'gagal';
+}
+
+async function kirim(id) {
+  if (sibuk || (id === terakhir && Date.now() - waktu < 5000)) return;
+  sibuk = true;
+  tampil('Memproses ' + id + '...', true);
+  try {
+    const res = await fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ aksi: 'hadir', pin: $('pin').value, id })
+    });
+    const data = await res.json();
+    tampil(data.pesan, data.ok);
+    terakhir = id; waktu = Date.now();
+  } catch (e) {
+    tampil('Gagal terhubung. Cek internet lalu scan ulang.', false);
+  }
+  sibuk = false;
+}
+
+$('mulai').onclick = async () => {
+  try {
+    await new Html5Qrcode('kamera').start(
+      { facingMode: 'environment' }, { fps: 10, qrbox: 230 }, kirim);
+    $('mulai').hidden = true;
+  } catch (e) {
+    tampil('Kamera tidak bisa dibuka. Izinkan akses kamera.', false);
+  }
+};
+
+$('manual').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.value.trim()) {
+    kirim(e.target.value.trim().toUpperCase());
+    e.target.value = '';
+  }
+});
+</script>
+</body>
+</html>
